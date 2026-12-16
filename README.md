@@ -1,6 +1,6 @@
 # MacNetViewer
 
-Open **MacNetViewer.app** to start monitoring. This native SwiftUI and AppKit utility runs locally on macOS 14 or later. The included build is for Apple silicon and uses an ad-hoc signature for local use. It has no external dependencies, login item, or privileged helper.
+Open **MacNetViewer.app** to start monitoring. From a source checkout, [build the app](#build-and-test) first. This native SwiftUI and AppKit utility runs locally on macOS 14 or later and uses an ad-hoc signature for local use. It has no external dependencies, login item, or privileged helper.
 
 ## Using the monitor
 
@@ -37,3 +37,19 @@ open MacNetViewer.app
 ```
 
 The build script creates a release bundle for the build machine and verifies its local signature. Run the app outside App Sandbox so the system network statistics service is available.
+
+## Versioning
+
+Run `./Scripts/version.sh` to see the app version and build number. Both live in `Resources/Info.plist`, which the build script copies into the signed app. Rebuilding keeps both numbers unchanged.
+
+To release a fix, start with your changes committed and run the following commands. Use `minor` for a backward-compatible feature or `major` for a breaking change in place of `patch`. Each bump increments the build number once.
+
+```sh
+./Scripts/version.sh patch
+swift test
+./build.sh
+git commit -m "Release $(./Scripts/version.sh)" -- Resources/Info.plist
+./Scripts/version.sh tag
+```
+
+The last command creates an annotated local Git tag such as `v1.0.1` on the current commit. It requires a clean working tree and leaves existing tags intact. Use `git describe --tags --always --dirty` to identify the current checkout.

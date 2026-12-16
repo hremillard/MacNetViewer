@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
+version=$(Scripts/version.sh)
 source Scripts/swift-env.sh
 options=(--disable-sandbox --cache-path .build/cache --config-path .build/config --security-path .build/security)
 swift build "${options[@]}" --configuration release --product MacNetViewer
@@ -22,4 +23,4 @@ codesign --force --sign - --timestamp=none "$app"
 codesign --verify --strict "$app"
 ditto --norsrc --noextattr "$app" "$PWD/MacNetViewer.app"
 codesign --verify "$PWD/MacNetViewer.app"
-echo "Built $PWD/MacNetViewer.app"
+echo "Built $PWD/MacNetViewer.app $version"
