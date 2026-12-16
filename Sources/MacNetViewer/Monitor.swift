@@ -47,6 +47,9 @@ struct InterfaceCatalog {
     @Published var bits = UserDefaults.standard.bool(forKey: "bits") {
         didSet { UserDefaults.standard.set(bits, forKey: "bits") }
     }
+    @Published var showMenuBarSpeeds = UserDefaults.standard.object(forKey: "showMenuBarSpeeds") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(showMenuBarSpeeds, forKey: "showMenuBarSpeeds") }
+    }
     @Published var interval = UserDefaults.standard.integer(forKey: "interval").clampedInterval {
         didSet {
             UserDefaults.standard.set(interval, forKey: "interval")

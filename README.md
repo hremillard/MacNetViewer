@@ -1,6 +1,12 @@
 # MacNetViewer
 
-Open **MacNetViewer.app** to start monitoring. From a source checkout, [build the app](#build-and-test) first. This native SwiftUI and AppKit utility runs locally on macOS 14 or later and uses an ad-hoc signature for local use. It has no external dependencies, login item, or privileged helper.
+Open **MacNetViewer.app** to start monitoring. From a source checkout, [build the app](#build-and-test) first. This native SwiftUI and AppKit utility runs locally on macOS 14 or later and uses an ad-hoc signature for local use. It has no external dependencies or privileged helper.
+
+## Start in the menu bar at login
+
+Open the gear in the main window and turn on **Start MacNetViewer at login**. This option is off by default. If macOS requests approval, choose **Open Login Items…** and allow MacNetViewer. The app uses [Apple’s login item service](https://developer.apple.com/documentation/servicemanagement/smappservice/mainapp) for your account.
+
+At your next login, monitoring starts in the menu bar with the main window closed. Right-click the menu bar icon or click it and choose **Open Monitor** to see the dashboard. Opening the app manually also shows the dashboard. Turn the setting off to stop future login launches without interrupting the current session.
 
 ## Using the monitor
 
@@ -9,7 +15,7 @@ Open **MacNetViewer.app** to start monitoring. From a source checkout, [build th
 - **Ports** shows the most active remote port or the local port for a listener or unconnected socket. Matching watched ports take priority. The **Direction** column shows the direction of data transferred in the latest interval. A connection can carry traffic both ways.
 - **Search** with ⌘F by app, process, PID, address, interface, protocol or port. Search and the Active and Flagged filters affect the list. The graph and totals always cover the selected interface.
 - **Pause** with ⇧⌘P to inspect a moving list. Resuming or changing the interval starts a fresh history with a baseline reading. Hover over the graph to inspect earlier rates.
-- **Menu bar** — click the paired arrows for live totals and the top five apps. Right-click to bring up the main window. The Monitor menu also opens the panel with ⇧⌘M. Closing the window keeps monitoring active. Use ⌘Q to exit.
+- **Menu bar** shows live download (↓) above upload (↑) beside the icon, even with the window closed. Both use your selected interface, units and refresh interval. Click for the top five apps or right-click to open the main window. The Monitor menu also opens the panel with ⇧⌘M. Turn off **Show speeds in menu bar** in Settings for an icon alone. Use ⌘Q to exit.
 - **Settings** lets you choose a 1, 2 or 5 second interval, bits or bytes per second, and review rules. Units use decimal multiples. A capital B means bytes and a lowercase b means bits.
 
 ## Reviewing a red row

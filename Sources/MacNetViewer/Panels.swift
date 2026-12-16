@@ -25,6 +25,8 @@ struct SettingsPanel: View {
                     Text("Bits/s").tag(true)
                 }.pickerStyle(.segmented).labelsHidden().frame(width: 165)
             }
+            Toggle("Show speeds in menu bar", isOn: $monitor.showMenuBarSpeeds)
+            LoginItemToggle()
             Divider()
             Label("Traffic flags", systemImage: "flag.fill").font(.headline).foregroundStyle(Palette.danger)
             VStack(alignment: .leading, spacing: 6) {

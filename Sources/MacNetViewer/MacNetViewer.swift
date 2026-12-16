@@ -8,13 +8,14 @@ struct MacNetViewer: App {
     @Environment(\.openWindow) private var openWindow
 
     var body: some Scene {
+        // A login launch has no initial Dashboard to supply this action.
+        let _ = controller.openWindow = openWindow
         WindowGroup("MacNetViewer", id: "network") {
             Dashboard(monitor: controller.monitor)
                 .frame(minWidth: 880, minHeight: 570)
-                .onAppear {
-                    controller.reopen = { [openWindow] in openWindow(id: "network") }
-                }
+                .onAppear { controller.dashboardAppeared() }
         }
+        .deferMonitorPresentation()
         .windowStyle(.hiddenTitleBar)
         .windowToolbarStyle(.unified)
         .defaultSize(width: 1080, height: 750)
@@ -29,6 +30,18 @@ struct MacNetViewer: App {
                 Button("Pause or Resume Monitoring") { controller.monitor.toggle() }
                     .keyboardShortcut("p", modifiers: [.command, .shift])
             }
+        }
+    }
+}
+
+private extension Scene {
+    func deferMonitorPresentation() -> some Scene {
+        if #available(macOS 15, *) {
+            // Wait for the launch event before showing anything, even after a
+            // previous session ended with the monitor window still open.
+            return self.defaultLaunchBehavior(.suppressed).restorationBehavior(.disabled)
+        } else {
+            return self
         }
     }
 }
@@ -54,17 +67,21 @@ struct MacNetViewerIcon: View {
 
 @MainActor final class MenuController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     let monitor = Monitor()
-    var reopen: (() -> Void)?
+    var openWindow: OpenWindowAction?
+    private var menuBarOnly = false
     private var item: NSStatusItem?
     private let panel = NSPopover()
     private var observation: AnyCancellable?
+    private var lastReadout: MenuBarReadout?
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         NSApp.applicationIconImage = MacNetViewerIcon.image
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        menuBarOnly = LaunchMode.current == .menuBar
+        if menuBarOnly { NSApp.setActivationPolicy(.accessory) }
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         self.item = item
         if let button = item.button {
             button.target = self
@@ -78,18 +95,47 @@ struct MacNetViewerIcon: View {
             self?.updateItem()
         }
         updateItem()
+        if !menuBarOnly {
+            DispatchQueue.main.async { self.showMonitor() }
+        }
+    }
+
+    func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool { false }
+
+    func dashboardAppeared() {
+        // macOS 14 lacks the SwiftUI scene launch and restoration modifiers.
+        if #unavailable(macOS 15) {
+            DispatchQueue.main.async {
+                if self.menuBarOnly { self.monitorWindow?.close() }
+            }
+        }
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showMonitor()
+        return false
     }
 
     private func updateItem() {
-        guard let button = item?.button else { return }
+        guard let item, let button = item.button else { return }
         let symbol = monitor.error != nil ? "exclamationmark.triangle" :
             monitor.paused ? "pause.circle" : "arrow.up.arrow.down"
-        if button.image?.accessibilityDescription != symbol {
-            button.image = NSImage(systemSymbolName: symbol, accessibilityDescription: symbol)
-        }
         let rate = monitor.report.rate
-        button.toolTip = "MacNetViewer · " + monitor.status + "\n↓ " + Speed(rate.down, bits: monitor.bits).text +
-            "    ↑ " + Speed(rate.up, bits: monitor.bits).text
+        let readout = MenuBarReadout(symbol: symbol, status: monitor.status,
+                                     download: Speed(rate.down, bits: monitor.bits).text,
+                                     upload: Speed(rate.up, bits: monitor.bits).text,
+                                     showSpeeds: monitor.showMenuBarSpeeds)
+        guard readout != lastReadout else { return }
+        let modeChanged = lastReadout?.showSpeeds != readout.showSpeeds
+        if modeChanged {
+            item.length = readout.showSpeeds ? NSStatusItem.variableLength : NSStatusItem.squareLength
+        }
+        if readout.showSpeeds || modeChanged || lastReadout?.symbol != symbol {
+            button.image = readout.image()
+        }
+        button.toolTip = "MacNetViewer · " + readout.summary
+        button.setAccessibilityValue(readout.summary)
+        lastReadout = readout
     }
 
     @objc private func pressed() {
@@ -112,14 +158,22 @@ struct MacNetViewerIcon: View {
         panel.contentViewController = nil
     }
 
+    private var monitorWindow: NSWindow? {
+        NSApp.windows.first { $0.canBecomeMain && $0.title == "MacNetViewer" && ($0.isVisible || $0.isMiniaturized) }
+    }
+
     func showMonitor() {
         if panel.isShown { panel.performClose(nil) }
+        if menuBarOnly {
+            menuBarOnly = false
+            NSApp.setActivationPolicy(.regular)
+        }
         NSApp.activate(ignoringOtherApps: true)
-        if let window = NSApp.windows.first(where: { $0.canBecomeMain && $0.title == "MacNetViewer" && ($0.isVisible || $0.isMiniaturized) }) {
+        if let window = monitorWindow {
             if window.isMiniaturized { window.deminiaturize(nil) }
             window.makeKeyAndOrderFront(nil)
         } else {
-            reopen?()
+            openWindow?(id: "network")
         }
     }
 
