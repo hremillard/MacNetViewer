@@ -1,5 +1,6 @@
 import SwiftUI
 import TrafficCore
+import UserNotifications
 
 struct SettingsPanel: View {
     @ObservedObject var monitor: Monitor
@@ -29,6 +30,7 @@ struct SettingsPanel: View {
             LoginItemToggle()
             Divider()
             Label("Traffic flags", systemImage: "flag.fill").font(.headline).foregroundStyle(Palette.danger)
+            NotificationSettings(notifications: monitor.notifications)
             VStack(alignment: .leading, spacing: 6) {
                 Toggle("Use built-in port rules", isOn: $monitor.rules.standard)
                 Text("Flags remote ports 21, 23, 4444, 6667 and 31337, plus ports 139, 445, 3389 and 5900 with a public peer. Excludes loopback.")
@@ -59,6 +61,42 @@ struct SettingsPanel: View {
 
     private func applyPorts() {
         if let values = ReviewRules.parsePorts(ports), values != monitor.rules.watch { monitor.rules.watch = values }
+    }
+}
+
+private struct NotificationSettings: View {
+    @ObservedObject var notifications: TrafficNotifications
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack {
+                Toggle("Notify me about suspicious traffic", isOn: $notifications.enabled)
+                Spacer()
+                if notifications.enabled && notifications.authorization != .denied {
+                    Button("Test") { notifications.sendTest() }
+                        .controlSize(.small).disabled(notifications.busy)
+                        .help("Send a test notification and request permission if needed")
+                }
+            }
+            if notifications.enabled {
+                Group {
+                    if notifications.authorization == .denied {
+                        Text("To allow alerts, open System Settings → Notifications → MacNetViewer.")
+                    } else if let error = notifications.error {
+                        Text(error).foregroundStyle(Palette.danger)
+                    } else if notifications.busy && notifications.authorization == .notDetermined {
+                        Text("Waiting for macOS notification permission…")
+                    } else if notifications.authorization == .notDetermined {
+                        Text("Click Test to allow notifications now, or wait for the first flag.")
+                    } else if let date = notifications.lastTestSent {
+                        Text("Test notification sent to macOS at \(date, format: .dateTime.hour().minute().second()).")
+                    } else {
+                        Text("Alerts cover all interfaces, even when the window is closed.")
+                    }
+                }.font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .task { await notifications.refreshPermission() }
     }
 }
 

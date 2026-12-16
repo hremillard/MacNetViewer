@@ -51,7 +51,7 @@ public struct ReviewedFlow: Identifiable, Sendable, Equatable {
     public let flow: Flow
     public let reasons: [String]
     public let flaggedPorts: [Int]
-    init(flow: Flow, rules: ReviewRules) {
+    public init(flow: Flow, rules: ReviewRules) {
         self.flow = flow
         let matches = rules.matches(flow)
         reasons = matches.map(\.reason)
@@ -112,9 +112,13 @@ public struct TrafficReport: Sendable {
     public let active: Int
 
     public init(flows: [Flow] = [], interface: String = "", rules: ReviewRules = ReviewRules()) {
+        self.init(reviewed: flows.map { ReviewedFlow(flow: $0, rules: rules) }, interface: interface)
+    }
+
+    public init(reviewed: [ReviewedFlow], interface: String) {
         var groups = [String: [ReviewedFlow]]()
-        for flow in flows where interface.isEmpty || flow.id.interface == interface {
-            groups[flow.id.owner.appID, default: []].append(ReviewedFlow(flow: flow, rules: rules))
+        for connection in reviewed where interface.isEmpty || connection.id.interface == interface {
+            groups[connection.id.owner.appID, default: []].append(connection)
         }
         apps = groups.values.compactMap { group -> AppTraffic? in
             guard let owner = group.first?.id.owner else { return nil }

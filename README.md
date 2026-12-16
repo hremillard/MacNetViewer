@@ -18,6 +18,14 @@ At your next login, monitoring starts in the menu bar with the main window close
 - **Menu bar** shows live download (↓) above upload (↑) beside the icon, even with the window closed. Both use your selected interface, units and refresh interval. Click for the top five apps or right-click to open the main window. The Monitor menu also opens the panel with ⇧⌘M. Turn off **Show speeds in menu bar** in Settings for an icon alone. Use ⌘Q to exit.
 - **Settings** lets you choose a 1, 2 or 5 second interval, bits or bytes per second, and review rules. Units use decimal multiples. A capital B means bytes and a lowercase b means bits.
 
+## Suspicious traffic notifications
+
+**Notify me about suspicious traffic** is on by default under **Settings → Traffic flags**. Select **Test** to request permission and send a sample alert now, or wait for the first flag. Choose **Allow** when macOS asks. If you previously declined, enable MacNetViewer in **System Settings → Notifications**.
+
+Alerts follow the same rules as red rows, across all interfaces, even when the dashboard is filtered or closed. Pausing monitoring stops new detections. A notification names the app and includes the reason, protocol and interface when available. Click it to open **Flagged** across all interfaces. The alert summary stays visible there even if the socket has closed.
+
+New matches from the same sample are grouped. Repeated matches for the same app and rule stay quiet until that match has been absent for five minutes. Turning off notifications leaves red highlighting active. Notifications are local and exclude IP addresses, process IDs and executable paths. macOS may keep them in Notification Center.
+
 ## Reviewing a red row
 
 Expand the row to see why it was flagged. Built-in rules look for remote ports 21, 23, 4444, 6667 and 31337 outside loopback, and either endpoint using 139, 445, 3389 or 5900 with a public peer. The default upload rule flags individual sockets uploading at least 10 MB/s to a public address during a sample. Add local or remote ports to your custom watch list in Settings. Custom rules also cover loopback and listening sockets.

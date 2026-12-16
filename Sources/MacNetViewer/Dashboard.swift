@@ -29,6 +29,24 @@ struct Dashboard: View {
         let apps = shown
         VStack(spacing: 0) {
             ActivityPanel(monitor: monitor).frame(height: 182)
+            if let alert = monitor.selectedAlert {
+                HStack(spacing: 10) {
+                    Image(systemName: "flag.fill").foregroundStyle(Palette.danger)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(alert.title).font(.headline)
+                        Text(alert.body).font(.callout).foregroundStyle(Palette.muted)
+                    }
+                    Spacer()
+                    Text(alert.date, format: .dateTime.month().day().hour().minute().second())
+                        .font(.callout).foregroundStyle(Palette.muted)
+                    Button { monitor.selectedAlert = nil } label: {
+                        Label("Dismiss alert", systemImage: "xmark.circle.fill")
+                    }.labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Palette.muted)
+                }
+                .padding(12)
+                .background(Palette.danger.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
+                .padding(.top, 12)
+            }
             controls
             VStack(spacing: 0) {
                 ColumnLabels().padding(.trailing, NSScroller.preferredScrollerStyle == .legacy
@@ -58,6 +76,13 @@ struct Dashboard: View {
         .padding(.horizontal, 22).padding(.top, 10)
         .background(Palette.backdrop.ignoresSafeArea())
         .toolbarBackground(.hidden, for: .windowToolbar)
+        .onChange(of: monitor.selectedAlert?.id, initial: true) { _, id in
+            guard id != nil else { return }
+            search = ""
+            settings = false
+            filter = .flagged
+            expanded = Set(monitor.report.apps.filter(\.flagged).map(\.id))
+        }
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 HStack(spacing: 9) {
@@ -108,7 +133,10 @@ struct Dashboard: View {
                 ForEach(TrafficFilter.allCases, id: \.self) { value in
                     let selected = filter == value
                     let warning = value == .flagged && monitor.report.flagged > 0
-                    Button { filter = value } label: {
+                    Button {
+                        filter = value
+                        if value != .flagged { monitor.selectedAlert = nil }
+                    } label: {
                         HStack(spacing: 5) {
                             if value == .flagged { Image(systemName: "flag.fill").font(.system(size: 10)) }
                             Text(value.rawValue)

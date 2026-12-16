@@ -76,6 +76,13 @@ struct MacNetViewerIcon: View {
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         NSApp.applicationIconImage = MacNetViewerIcon.image
+        monitor.notifications.onOpen = { [weak self] alert in
+            guard let self else { return }
+            self.monitor.interface = ""
+            self.monitor.selectedAlert = alert
+            self.showMonitor()
+        }
+        monitor.notifications.configure()
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -101,6 +108,10 @@ struct MacNetViewerIcon: View {
     }
 
     func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool { false }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        Task { await monitor.notifications.refreshPermission() }
+    }
 
     func dashboardAppeared() {
         // macOS 14 lacks the SwiftUI scene launch and restoration modifiers.

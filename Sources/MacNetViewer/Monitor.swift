@@ -37,6 +37,8 @@ struct InterfaceCatalog {
 }
 
 @MainActor final class Monitor: ObservableObject {
+    let notifications = TrafficNotifications()
+    @Published var selectedAlert: AlertSummary?
     @Published private(set) var report = TrafficReport()
     @Published private(set) var paused = false
     @Published private(set) var error: String?
@@ -113,7 +115,7 @@ struct InterfaceCatalog {
                     self.history.append(HistoryPoint(time: time, flows: flows))
                     self.history.removeAll { time - $0.time > 900 }
                     self.updated = Date()
-                    self.refresh()
+                    self.refresh(sampleTime: time)
                 case let .failure(message):
                     self.error = message
                     self.flows = []
@@ -125,11 +127,14 @@ struct InterfaceCatalog {
         }
     }
 
-    private func refresh() {
+    private func refresh(sampleTime: TimeInterval? = nil) {
         let available = Set(flows.map { $0.id.interface }).union(catalog.names.keys).union([interface])
             .filter { !$0.isEmpty }.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
         if interfaces != available { interfaces = available }
-        report = TrafficReport(flows: flows, interface: interface, rules: rules)
+        // Review each socket once. Interface and search filters affect only the display.
+        let reviewed = flows.map { ReviewedFlow(flow: $0, rules: rules) }
+        report = TrafficReport(reviewed: reviewed, interface: interface)
+        if let sampleTime { notifications.observe(reviewed, at: sampleTime) }
     }
 
     func shutdown() {
