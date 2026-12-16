@@ -1,0 +1,39 @@
+# MacNetViewer
+
+Open **MacNetViewer.app** to start monitoring. This native SwiftUI and AppKit utility runs locally on macOS 14 or later. The included build is for Apple silicon and uses an ad-hoc signature for local use. It has no external dependencies, login item, or privileged helper.
+
+## Using the monitor
+
+- **All interfaces** includes the Ethernet adapters, Wi-Fi, tunnels, loopback and sockets with no assigned interface. Pick an individual Ethernet adapter to isolate its traffic.
+- **Applications** ranks apps and services by download plus upload. Helpers inside the same app bundle are grouped. Expand a row to see each process, PID, protocol, interface, local and remote endpoints, socket state and live rates. Identical entries are grouped with a count.
+- **Ports** shows the most active remote port or the local port for a listener or unconnected socket. Matching watched ports take priority. The **Direction** column shows the direction of data transferred in the latest interval. A connection can carry traffic both ways.
+- **Search** with ⌘F by app, process, PID, address, interface, protocol or port. Search and the Active and Flagged filters affect the list. The graph and totals always cover the selected interface.
+- **Pause** with ⇧⌘P to inspect a moving list. Resuming or changing the interval starts a fresh history with a baseline reading. Hover over the graph to inspect earlier rates.
+- **Menu bar** — click the paired arrows for live totals and the top five apps. Right-click to bring up the main window. The Monitor menu also opens the panel with ⇧⌘M. Closing the window keeps monitoring active. Use ⌘Q to exit.
+- **Settings** lets you choose a 1, 2 or 5 second interval, bits or bytes per second, and review rules. Units use decimal multiples. A capital B means bytes and a lowercase b means bits.
+
+## Reviewing a red row
+
+Expand the row to see why it was flagged. Built-in rules look for remote ports 21, 23, 4444, 6667 and 31337 outside loopback, and either endpoint using 139, 445, 3389 or 5900 with a public peer. The default upload rule flags individual sockets uploading at least 10 MB/s to a public address during a sample. Add local or remote ports to your custom watch list in Settings. Custom rules also cover loopback and listening sockets.
+
+Flags are temporary prompts to investigate. Legitimate transfers may match and malicious traffic may go unflagged. The [IANA port registry](https://www.iana.org/assignments/service-names-port-numbers/) explains the limits of identifying traffic by port number. The monitor never blocks a connection automatically.
+
+Use **Quit…** beside a socket to review the process name, PID and executable path. **Quit** requests a normal app exit or sends SIGTERM to a helper. **Force Quit** sends SIGKILL to the entire owning process. Unsaved work may be lost and other connections in that process will close. See [Apple’s process guide](https://support.apple.com/guide/activity-monitor/quit-a-process-actmntr1002/mac). The monitor rechecks ownership, start time and executable path and refuses unverifiable processes, other users' processes and selected critical services.
+
+## What the readings cover
+
+The app reads numeric TCP and UDP socket statistics from the macOS [nettop utility](https://man.freebsd.org/cgi/man.cgi?manpath=macOS+26.7&query=nettop&sektion=1). It calculates rates from counter changes divided by elapsed time. It cannot attribute a shared socket to an individual thread, inspect packet contents or see traffic elsewhere on the LAN. Some system traffic may be attributed to a helper. Very short connections can disappear between samples. An asterisk indicates that macOS has no specific address or port for that endpoint. Loopback and tunnel traffic can appear at multiple endpoints, so the combined value can differ from a physical interface counter.
+
+Traffic history is kept in memory for up to 15 minutes. Only preferences are saved. The utility performs no remote lookups and sends no telemetry.
+
+## Build and test
+
+Run these commands from the project folder with Xcode selected. You can also open Package.swift in Xcode.
+
+```sh
+./build.sh
+swift test
+open MacNetViewer.app
+```
+
+The build script creates a release bundle for the build machine and verifies its local signature. Run the app outside App Sandbox so the system network statistics service is available.
