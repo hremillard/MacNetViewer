@@ -1,5 +1,14 @@
 # MacNetViewer
 
+See which apps are using your network, compare their download and upload speeds, and inspect individual connections.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/dashboard-dark.png">
+  <img src="docs/screenshots/dashboard-light.png" alt="MacNetViewer dashboard showing a minute of network activity and seven apps ranked by combined download and upload speed">
+</picture>
+
+*The screenshots use simulated traffic and example IP addresses.*
+
 Open **MacNetViewer.app** to start monitoring. From a source checkout, [build the app](#build-and-test) first. This native SwiftUI and AppKit utility runs locally on macOS 14 or later and uses an ad-hoc signature for local use. It has no external dependencies or privileged helper.
 
 ## Start in the menu bar at login
@@ -7,6 +16,13 @@ Open **MacNetViewer.app** to start monitoring. From a source checkout, [build th
 Open the gear in the main window and turn on **Start MacNetViewer at login**. This option is off by default. If macOS requests approval, choose **Open Login Items…** and allow MacNetViewer. The app uses [Apple’s login item service](https://developer.apple.com/documentation/servicemanagement/smappservice/mainapp) for your account.
 
 At your next login, monitoring starts in the menu bar with the main window closed. Right-click the menu bar icon or click it and choose **Open Monitor** to see the dashboard. Opening the app manually also shows the dashboard. Turn the setting off to stop future login launches without interrupting the current session.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/menu-bar-dark.png">
+    <img src="docs/screenshots/menu-bar-light.png" width="340" alt="Menu bar panel showing live speeds, a traffic graph, and the five busiest apps">
+  </picture>
+</p>
 
 ## Using the monitor
 
@@ -27,6 +43,13 @@ Alerts follow the same rules as red rows, across all interfaces, even when the d
 New matches from the same sample are grouped. Repeated matches for the same app and rule stay quiet until that match has been absent for five minutes. Turning off notifications leaves red highlighting active. Notifications are local and exclude IP addresses, process IDs and executable paths. macOS may keep them in Notification Center.
 
 ## Reviewing a red row
+
+In this example, Terminal matches a custom watch rule for port **8080**, while `curl` matches the built-in rule for port **21**. Expanding Terminal shows that only one of its two connections triggered the alert.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/flagged-dark.png">
+  <img src="docs/screenshots/flagged-light.png" alt="Flagged view showing an alert for Terminal on port 8080 and a separate flag for curl on port 21, with both rows expanded">
+</picture>
 
 Expand the row to see why it was flagged. Built-in rules look for remote ports 21, 23, 4444, 6667 and 31337 outside loopback, and either endpoint using 139, 445, 3389 or 5900 with a public peer. The default upload rule flags individual sockets uploading at least 10 MB/s to a public address during a sample. Add local or remote ports to your custom watch list in Settings. Custom rules also cover loopback and listening sockets.
 
