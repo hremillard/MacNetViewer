@@ -4,7 +4,7 @@ Open **MacNetViewer.app** to start monitoring. From a source checkout, [build th
 
 ## Using the monitor
 
-- **All interfaces** includes the Ethernet adapters, Wi-Fi, tunnels, loopback and sockets with no assigned interface. Pick an individual Ethernet adapter to isolate its traffic.
+- **All interfaces** includes Ethernet adapters, Wi-Fi, tunnels, loopback and sockets with no assigned interface. Open the interface picker in the dashboard or menu bar panel to see which interfaces are busy. Each active row shows a live line for its combined download and upload over the last 15 samples, scaled to its own peak. Rows stay blank when idle. Hover over a row for separate download and upload rates, or select it to isolate its traffic.
 - **Applications** ranks apps and services by download plus upload. Helpers inside the same app bundle are grouped. Expand a row to see each process, PID, protocol, interface, local and remote endpoints, socket state and live rates. Identical entries are grouped with a count.
 - **Ports** shows the most active remote port or the local port for a listener or unconnected socket. Matching watched ports take priority. The **Direction** column shows the direction of data transferred in the latest interval. A connection can carry traffic both ways.
 - **Search** with ⌘F by app, process, PID, address, interface, protocol or port. Search and the Active and Flagged filters affect the list. The graph and totals always cover the selected interface.

@@ -61,8 +61,7 @@ struct Dashboard: View {
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 HStack(spacing: 9) {
-                    Image(nsImage: NSApplication.shared.applicationIconImage)
-                        .resizable().frame(width: 31, height: 31)
+                    MacNetViewerIcon(size: 31)
                     Text("MacNetViewer").font(.system(size: 17, weight: .semibold))
                     StatusLabel(monitor: monitor).padding(.leading, 3)
                 }

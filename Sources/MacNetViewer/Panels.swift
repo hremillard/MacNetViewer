@@ -67,6 +67,7 @@ struct QuickView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 13) {
             HStack {
+                MacNetViewerIcon(size: 24)
                 Text("MacNetViewer").font(.system(size: 15, weight: .semibold))
                 StatusLabel(monitor: monitor)
                 Spacer()

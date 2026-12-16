@@ -33,12 +33,35 @@ struct MacNetViewer: App {
     }
 }
 
+struct MacNetViewerIcon: View {
+    let size: CGFloat
+
+    // The packaged app carries the icon directly. SwiftPM uses its resource bundle.
+    static let image: NSImage = {
+        let bundle: Bundle = Bundle.main.bundleURL.pathExtension == "app" ? .main : .module
+        guard let url = bundle.url(forResource: "AppIcon", withExtension: "icns"),
+              let icon = NSImage(contentsOf: url) else { return NSApplication.shared.applicationIconImage }
+        return icon
+    }()
+
+    var body: some View {
+        Image(nsImage: Self.image)
+            .resizable()
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
+    }
+}
+
 @MainActor final class MenuController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     let monitor = Monitor()
     var reopen: (() -> Void)?
     private var item: NSStatusItem?
     private let panel = NSPopover()
     private var observation: AnyCancellable?
+
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        NSApp.applicationIconImage = MacNetViewerIcon.image
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -142,27 +165,6 @@ struct StatusLabel: View {
         }
         .foregroundStyle(monitor.statusColor).padding(.horizontal, 10).padding(.vertical, 4)
         .background(monitor.statusColor.opacity(0.10), in: Capsule())
-    }
-}
-
-struct AdapterMenu: View {
-    @ObservedObject var monitor: Monitor
-    var body: some View {
-        Menu {
-            Picker("Interface", selection: $monitor.interface) {
-                Text("All interfaces").tag("")
-                Divider()
-                ForEach(monitor.interfaces, id: \.self) { item in
-                    Text(monitor.catalog.title(item)).tag(item)
-                }
-            }
-            .pickerStyle(.inline).labelsHidden()
-        } label: {
-            Label(monitor.catalog.title(monitor.interface), systemImage: "network")
-                .lineLimit(1).truncationMode(.middle)
-        }
-        .menuStyle(.borderlessButton).fixedSize(horizontal: false, vertical: true)
-        .help("Filter the monitor by network interface")
     }
 }
 

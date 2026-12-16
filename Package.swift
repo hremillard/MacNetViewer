@@ -10,8 +10,9 @@ let package = Package(
         .executableTarget(
             name: "MacNetViewer",
             dependencies: ["TrafficCore"],
-            resources: [.copy("../../Resources/AppIcon.icns")]
+            resources: [.copy("AppIcon.icns")]
         ),
-        .testTarget(name: "TrafficCoreTests", dependencies: ["TrafficCore"])
+        .testTarget(name: "TrafficCoreTests", dependencies: ["TrafficCore"]),
+        .testTarget(name: "MacNetViewerTests", dependencies: ["MacNetViewer"])
     ]
 )
