@@ -42,6 +42,18 @@ Alerts follow the same rules as red rows, across all interfaces, even when the d
 
 New matches from the same sample are grouped. Repeated matches for the same app and rule stay quiet until that match has been absent for five minutes. Turning off notifications leaves red highlighting active. Notifications are local and exclude IP addresses, process IDs and executable paths. macOS may keep them in Notification Center.
 
+## Analyze a snapshot with CVEs and ChatGPT
+
+1. Select an interface and filter or search for the apps you want to review. Click **Analyze** beside the dashboard filters. This freezes a copy of the displayed apps while monitoring continues. Search and Active select whole apps. **Flagged sockets only** narrows the review to the individual connections that triggered a rule. Opening from **Flagged** applies this automatically.
+2. Click **Update CVEs** to fetch [NIST's recent NVD feed](https://nvd.nist.gov/vuln/data-feeds) and [CISA's Known Exploited Vulnerabilities catalog](https://www.cisa.gov/known-exploited-vulnerabilities-catalog). The downloads contain no traffic queries. The app checks the snapshot locally and shows each feed's publication date or an unavailable indicator. Refresh again after two hours before sending a review.
+3. For an optional AI review, choose **Continue with ChatGPT** and approve plan usage in your browser. This uses [Sign in with ChatGPT for local apps](https://developers.openai.com/siwc/token-sharing-open-source) and requires an eligible plan. No API key is needed. Choose an available model, inspect **Data to send**, then click **Send to ChatGPT**. Each send uses your [ChatGPT plan allowance or credits](https://chatgpt.com/settings/usage).
+
+**What a match means.** The app compares normalized local app names with product or vendor plus product names. For NVD records with structured application identifiers, it checks simple numeric version ranges when a local app bundle provides a version. CISA matches are name hints for vulnerabilities known to have been exploited somewhere. Click a CVE ID to check affected versions, platforms and vendor guidance. A match doesn't establish that the installed software is vulnerable or that traffic exploited the issue. Ports can't identify a remote product. The feeds cover only a subset of CVEs, and recent entries often lack product metadata. An empty result doesn't establish safety. Reviews never change local flags, block connections or quit processes.
+
+**Review limits and privacy.** The review includes up to 30 apps with flagged apps first, up to five socket rows per app with flagged rows first, and up to three newest matches per feed per app. The preview uses numbered app labels, socket counts, ports, protocol, peer category, rates, listening status and flag reasons. Matching advisories can reveal product names and the local version. Socket addresses, interface names, PIDs, paths and packet contents are excluded. Only **Send to ChatGPT** shares the review with OpenAI. It uses the Responses API with `store: false`. Close the sheet to discard the review.
+
+Sign-in opens a short-lived callback listener on 127.0.0.1. Access and refresh tokens stay in memory until sign-out or app exit. **Sign out** also attempts to revoke the session. Use **Manage usage** to review or remove access in ChatGPT. On a later launch, choose the saved registration (identified by the end of its client ID) or add another account or workspace.
+
 ## Reviewing a red row
 
 In this example, Terminal matches a custom watch rule for port **8080**, while `curl` matches the built-in rule for port **21**. Expanding Terminal shows that only one of its two connections triggered the alert.
@@ -61,7 +73,7 @@ Use **Quit…** beside a socket to review the process name, PID and executable p
 
 The app reads numeric TCP and UDP socket statistics from the macOS [nettop utility](https://man.freebsd.org/cgi/man.cgi?manpath=macOS+26.7&query=nettop&sektion=1). It calculates rates from counter changes divided by elapsed time. It cannot attribute a shared socket to an individual thread, inspect packet contents or see traffic elsewhere on the LAN. Some system traffic may be attributed to a helper. Very short connections can disappear between samples. An asterisk indicates that macOS has no specific address or port for that endpoint. Loopback and tunnel traffic can appear at multiple endpoints, so the combined value can differ from a physical interface counter.
 
-Traffic history is kept in memory for up to 15 minutes. Only preferences are saved. The utility performs no remote lookups and sends no telemetry.
+Traffic history is kept in memory for up to 15 minutes. An open analyzer snapshot lasts until you close it. The app saves preferences and, if you sign in, a random host identifier, issued client IDs and hashed account identifiers. Normal monitoring runs locally and sends no telemetry. The optional analyzer makes network requests only when you use its controls.
 
 ## Build and test
 

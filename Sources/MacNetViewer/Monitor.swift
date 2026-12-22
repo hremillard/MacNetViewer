@@ -38,6 +38,7 @@ struct InterfaceCatalog {
 
 @MainActor final class Monitor: ObservableObject {
     let notifications = TrafficNotifications()
+    let analyzer = AnalyzerSession()
     @Published var selectedAlert: AlertSummary?
     @Published private(set) var report = TrafficReport()
     @Published private(set) var paused = false

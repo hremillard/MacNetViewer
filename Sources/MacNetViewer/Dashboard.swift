@@ -10,6 +10,7 @@ struct Dashboard: View {
     @State private var filter = TrafficFilter.all
     @State private var search = ""
     @State private var settings = false
+    @State private var snapshot: TrafficSnapshot?
     @State private var expanded = Set<String>()
     @State private var process: ProcessIdentity?
     @State private var stopError: String?
@@ -83,6 +84,9 @@ struct Dashboard: View {
             filter = .flagged
             expanded = Set(monitor.report.apps.filter(\.flagged).map(\.id))
         }
+        .sheet(item: $snapshot) { snapshot in
+            AnalyzerPanel(session: monitor.analyzer, snapshot: snapshot)
+        }
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 HStack(spacing: 9) {
@@ -129,6 +133,14 @@ struct Dashboard: View {
                 .foregroundStyle(Palette.muted).padding(.horizontal, 8).padding(.vertical, 3)
                 .background(Palette.muted.opacity(0.10), in: Capsule())
             Spacer()
+            Button {
+                snapshot = TrafficSnapshot(date: monitor.updated ?? Date(), interface: monitor.catalog.title(monitor.interface),
+                                           applications: shown, flaggedOnly: filter == .flagged)
+            } label: {
+                Label("Analyze", systemImage: "shield.lefthalf.filled")
+            }
+            .disabled(shown.isEmpty)
+            .help("Review a snapshot of the displayed apps against recent CVEs and optionally ask ChatGPT")
             HStack(spacing: 3) {
                 ForEach(TrafficFilter.allCases, id: \.self) { value in
                     let selected = filter == value
