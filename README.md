@@ -87,6 +87,42 @@ open MacNetViewer.app
 
 The build script creates a release bundle for the build machine and verifies its local signature. Run the app outside App Sandbox so the system network statistics service is available.
 
+## Working with multiple agents
+
+The project is a native app: frontend and backend code run in the same process.
+The source folders identify areas of responsibility without changing the Swift
+modules or introducing a server:
+
+| Area | Location | Purpose |
+| --- | --- | --- |
+| Frontend | `Sources/MacNetViewer/Frontend/` | SwiftUI views, menus, and presentation |
+| Backend | `Sources/MacNetViewer/Backend/` | Monitor state, notifications, analyzer services, and networking |
+| Shared core | `Sources/TrafficCore/` | Traffic sampling, models, and review rules |
+| Shared app code | `Sources/MacNetViewer/Shared/` | App startup, menu controller, shared helpers, and login integration |
+
+The boundary is organizational: some files contain both UI and logic. Tests live
+in `Tests/MacNetViewerTests/` and `Tests/TrafficCoreTests/`. See [AGENTS.md](AGENTS.md)
+for ownership and coordination guidance.
+
+For simultaneous work, give each agent a separate branch and Git worktree. From
+the main project checkout, first commit the common starting point, including this
+organization. Then create the worktrees:
+
+```sh
+git worktree add -b codex/frontend ../MacNetViewer-frontend HEAD
+git worktree add -b codex/backend ../MacNetViewer-backend HEAD
+```
+
+Point the frontend agent at `../MacNetViewer-frontend` and the backend agent at
+`../MacNetViewer-backend`. Assign concrete files and agree on changes to shared
+types, tests, and build files before either agent edits them. Each agent can run
+`swift test` and commit on its own branch; changes are isolated until integrated.
+In the main checkout, review and merge the branches one at a time, resolve any
+conflicts, and run `swift test` again. After integration, remove worktrees you no
+longer need with `git worktree remove ../MacNetViewer-frontend` and
+`git worktree remove ../MacNetViewer-backend`; Git will protect uncommitted work.
+Use different branch and folder names for additional agents or tasks.
+
 ## Versioning
 
 Run `./Scripts/version.sh` to see the app version and build number. Both live in `Resources/Info.plist`, which the build script copies into the signed app. Rebuilding keeps both numbers unchanged.
