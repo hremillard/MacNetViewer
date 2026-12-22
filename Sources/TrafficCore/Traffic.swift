@@ -151,6 +151,12 @@ struct Snapshot {
 }
 
 enum NetTopCSV {
+    static func isHeader(_ line: String) -> Bool {
+        guard line.hasPrefix(",") else { return false }
+        let fields = line.split(omittingEmptySubsequences: false) { $0 == "," || $0.isNewline }
+        return ["interface", "state", "bytes_in", "bytes_out"].allSatisfy { fields.contains(Substring($0)) }
+    }
+
     static func parse(_ text: String, resolve: (Int32, String) -> ProcessIdentity) -> Snapshot? {
         let lines = text.split(whereSeparator: \.isNewline)
         guard let first = lines.first else { return nil }

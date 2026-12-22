@@ -66,35 +66,42 @@ public final class LiveSampler: @unchecked Sendable {
                 child = nil
             }
         }
-        var sampler = Sampler()
-        var frame = Data()
+        var reader = FeedReader(interval: TimeInterval(interval))
         var buffer = [UInt8](repeating: 0, count: 65536)
         var descriptor = pollfd(fd: master, events: Int16(POLLIN), revents: 0)
         var lastRead = ProcessInfo.processInfo.systemUptime
-        var frameTime = lastRead
         while !cancelled {
-            let ready = poll(&descriptor, 1, frame.isEmpty ? 1000 : 85)
+            let ready = poll(&descriptor, 1, reader.pending ? 250 : 1000)
             let now = ProcessInfo.processInfo.systemUptime
             if ready < 0 && errno == EINTR { continue }
             if ready > 0 && descriptor.revents & Int16(POLLIN) != 0 {
                 let size = read(master, &buffer, buffer.count)
                 if size <= 0 { break }
-                if frame.isEmpty { frameTime = now }
-                frame.append(contentsOf: buffer.prefix(size))
                 lastRead = now
+                for output in reader.receive(buffer.prefix(size), at: now) {
+                    guard deliver(output, to: receive) else { return }
+                }
                 continue
             }
             if ready != 0 { break }
             if now - lastRead > Double(interval * 3 + 4) { break }
-            guard !frame.isEmpty, frame.last == 10 else { continue }
-            let csv = String(decoding: frame, as: UTF8.self)
-            frame.removeAll(keepingCapacity: true)
-            guard let flows = sampler.ingest(csv, time: frameTime) else {
-                receive(.failure("macOS did not return readable socket statistics. Run the app outside a sandbox and retry."))
-                return
+            if let output = reader.quiet() {
+                guard deliver(output, to: receive) else { return }
             }
-            if !cancelled { receive(.sample(flows, frameTime)) }
         }
         if !cancelled { receive(.failure("The macOS network feed stopped. Check that nettop is available and retry.")) }
+    }
+
+    private func deliver(_ output: FeedReader.Output, to receive: (Event) -> Void) -> Bool {
+        switch output {
+        case let .sample(flows, time):
+            if !cancelled { receive(.sample(flows, time)) }
+            return true
+        case .unreadable:
+            if !cancelled {
+                receive(.failure("macOS did not return readable socket statistics. Run the app outside a sandbox and retry."))
+            }
+            return false
+        }
     }
 }
