@@ -67,6 +67,8 @@ Expand the row to see why it was flagged. Built-in rules look for remote ports 2
 
 Flags are temporary prompts to investigate. Legitimate transfers may match and malicious traffic may go unflagged. The [IANA port registry](https://www.iana.org/assignments/service-names-port-numbers/) explains the limits of identifying traffic by port number. The monitor never blocks a connection automatically.
 
+Expand an app and use **Quit Entire App…**, or right-click its row, to end the whole app, including helpers without open connections. The confirmation names what will end. **Quit App** asks the app to quit normally, then ends any helpers left behind. If the app is still open after 10 seconds, for example because it is asking you to save, its helpers are left alone. **Force Quit App** ends every process immediately. An app means everything running from inside its .app bundle. For a command-line tool, it means only the listed processes. Programs an app started from elsewhere, such as commands running in Terminal or shared macOS web services used by Safari, are not included, and macOS may restart background services.
+
 Use **Quit…** beside a socket to review the process name, PID and executable path. **Quit** requests a normal app exit or sends SIGTERM to a helper. **Force Quit** sends SIGKILL to the entire owning process. Unsaved work may be lost and other connections in that process will close. See [Apple’s process guide](https://support.apple.com/guide/activity-monitor/quit-a-process-actmntr1002/mac). The monitor rechecks ownership, start time and executable path and refuses unverifiable processes, other users' processes and selected critical services.
 
 ## What the readings cover

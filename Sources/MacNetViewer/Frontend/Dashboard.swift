@@ -13,6 +13,7 @@ struct Dashboard: View {
     @State private var snapshot: TrafficSnapshot?
     @State private var expanded = Set<String>()
     @State private var process: ProcessIdentity?
+    @State private var appQuit: AppQuit?
     @State private var stopError: String?
     @FocusState private var searching: Bool
 
@@ -63,7 +64,10 @@ struct Dashboard: View {
                                     peak: apps.first?.rate.total ?? 0, expanded: expanded.contains(app.id),
                                     search: search, toggle: {
                                         if !expanded.insert(app.id).inserted { expanded.remove(app.id) }
-                                    }, stop: { process = $0 }).equatable()
+                                    }, stop: { process = $0 }, stopApp: {
+                                        let plan = monitor.planQuit(app)
+                                        if let reason = plan.refusal { stopError = reason } else { appQuit = plan }
+                                    }).equatable()
                             }
                         }
                     }
@@ -120,10 +124,22 @@ struct Dashboard: View {
         } message: { target in
             Text("This affects the entire process (PID \(String(target.pid))) and all its connections. Force Quit ends it immediately and may lose unsaved work.\n\n\(target.path)")
         }
-        .alert("Couldn’t quit process", isPresented: Binding(get: { stopError != nil },
+        .alert("Quit all of \(appQuit?.name ?? "app")?", isPresented: Binding(
+            get: { appQuit != nil }, set: { if !$0 { appQuit = nil } }), presenting: appQuit) { target in
+            Button("Quit App") { quit(target, force: false) }
+            Button("Force Quit App", role: .destructive) { quit(target, force: true) }
+            Button("Cancel", role: .cancel) {}
+        } message: { target in
+            Text("\(target.summary)\n\nAll their connections will close. Force Quit App ends them immediately and may lose unsaved work.\n\n\(target.location)")
+        }
+        .alert("Couldn’t quit completely", isPresented: Binding(get: { stopError != nil },
                                                               set: { if !$0 { stopError = nil } })) {
             Button("OK") {}
         } message: { Text(stopError ?? "") }
+    }
+
+    private func quit(_ target: AppQuit, force: Bool) {
+        Task { stopError = await monitor.quitApp(target, force: force) }
     }
 
     private var controls: some View {

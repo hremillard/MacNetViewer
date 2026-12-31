@@ -105,11 +105,14 @@ public struct ProcessIdentity: Hashable, Sendable {
         return ((appPath as NSString).lastPathComponent as NSString).deletingPathExtension
     }
 
+    /// The monitor itself and the services macOS needs. An app containing one is never quit as a whole.
+    public var isCritical: Bool {
+        pid <= 1 || pid == getpid() || ["Finder", "Dock", "WindowServer", "loginwindow",
+            "SystemUIServer", "ControlCenter", "launchd", "nettop", "MacNetViewer"].contains(name)
+    }
+
     public var protectedReason: String? {
-        if pid <= 1 || pid == getpid() || uid == 0 || ["Finder", "Dock", "WindowServer", "loginwindow",
-            "SystemUIServer", "ControlCenter", "launchd", "nettop", "MacNetViewer"].contains(name) {
-            return "This process is protected."
-        }
+        if isCritical || uid == 0 { return "This process is protected." }
         guard started != nil, uid != nil, !path.isEmpty else { return "Cannot verify the process identity." }
         guard uid == getuid() else { return "Owned by another account." }
         return nil
@@ -117,6 +120,25 @@ public struct ProcessIdentity: Hashable, Sendable {
 
     public func canStop(current: Self) -> Bool {
         protectedReason == nil && self == current
+    }
+
+    /// Every process whose identity macOS lets this account read, with or without open sockets.
+    public static func running() -> [Self] {
+        let estimate = proc_listallpids(nil, 0)
+        guard estimate > 0 else { return [] }
+        // Leave room for processes that start between the two calls.
+        var pids = [pid_t](repeating: 0, count: Int(estimate) + 64)
+        let found = proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.stride))
+        guard found > 0 else { return [] }
+        return pids.prefix(Int(found)).map { read($0, fallback: "") }.filter { !$0.path.isEmpty }
+    }
+
+    /// An app bundle owns every process running from inside it. Other executables, such as a shared
+    /// interpreter, own only the processes already listed, so unrelated scripts are left alone.
+    public static func members(of appID: String, listed: [Self], running: [Self]) -> [Self] {
+        let bundled = running.filter { $0.appPath == appID }
+        let members = bundled.isEmpty ? running.filter { $0.appID == appID && listed.contains($0) } : bundled
+        return members.sorted { $0.pid < $1.pid }
     }
 }
 
