@@ -49,6 +49,7 @@ struct ApplicationRow: View, Equatable {
     let search: String
     let toggle: () -> Void
     let stop: (ProcessIdentity) -> Void
+    let stopApp: () -> Void
     @State private var hovered = false
     @State private var showAll = false
 
@@ -103,9 +104,21 @@ struct ApplicationRow: View, Equatable {
             }
             .buttonStyle(.plain).onHover { hovered = $0 }
             .accessibilityHint("Show sockets, traffic flags, and process controls")
+            .contextMenu {
+                Button("Quit Entire App…", action: stopApp).disabled(app.protectedReason != nil)
+            }
             if expanded {
                 let flows = ordered
                 LazyVStack(spacing: 0) {
+                    HStack {
+                        Text("Quit one process below, or the whole app at once.")
+                            .font(.system(size: 12)).foregroundStyle(Palette.muted)
+                        Spacer()
+                        Button(role: .destructive, action: stopApp) {
+                            Label("Quit Entire App…", systemImage: "xmark.octagon.fill")
+                        }.controlSize(.small).disabled(app.protectedReason != nil)
+                            .help(app.protectedReason ?? "Quit \(app.name) and all of its processes")
+                    }.padding(.vertical, 9).padding(.leading, 48).padding(.trailing, 18)
                     ForEach(flows.prefix(showAll ? flows.count : 6)) { connection in
                         SocketRow(connection: connection, bits: bits, stop: stop)
                     }

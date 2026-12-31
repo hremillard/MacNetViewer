@@ -160,6 +160,21 @@ struct InterfaceCatalog {
         if Darwin.kill(identity.pid, force ? SIGKILL : SIGTERM) == 0 { return nil }
         return String(cString: strerror(errno))
     }
+
+    func planQuit(_ app: AppTraffic) -> AppQuit {
+        // Use every adapter's sockets, not only those the interface filter shows.
+        let listed = Set(flows.map(\.id.owner)).union(app.owners).filter { $0.appID == app.id }
+        return AppQuit(id: app.id, name: app.name, listed: Array(listed), running: ProcessIdentity.running())
+    }
+
+    func quitApp(_ quit: AppQuit, force: Bool) async -> String? {
+        await AppQuitter(
+            running: ProcessIdentity.running,
+            isApp: { NSRunningApplication(processIdentifier: $0.pid)?.activationPolicy == .regular },
+            stop: { self.stopProcess($0, force: $1) },
+            wait: { try? await Task.sleep(for: $0) }
+        ).quit(quit, force: force)
+    }
 }
 
 private extension Int {

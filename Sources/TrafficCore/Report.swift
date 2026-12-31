@@ -81,6 +81,14 @@ public struct AppTraffic: Identifiable, Sendable, Equatable {
     public let flaggedPorts: Set<Int>
     public let flagged: Bool
 
+    public var owners: Set<ProcessIdentity> { Set(connections.map(\.id.owner)) }
+    /// Why the whole app can't be quit, judged from its listed processes.
+    public var protectedReason: String? {
+        if owners.contains(where: \.isCritical) { return "This app is protected." }
+        let reasons = owners.map(\.protectedReason)
+        return reasons.contains(nil) ? nil : reasons.compactMap { $0 }.first
+    }
+
     init(owner: ProcessIdentity, flows: [ReviewedFlow]) {
         id = owner.appID
         name = owner.appName
